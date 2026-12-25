@@ -2,6 +2,11 @@
 
 ## 날짜: 2026-02-20
 
+> **후속 상태 (2026-02-21)**
+> - 이 문서는 2026-02-20 시점의 기록이다. 아래 "미해결"의 Gateway 405 문제는 이후 `POST /v1/chat/completions` 호출로 바꾸면서 해결했다.
+> - 2026-02-21 로컬 실행 결과 17건 중 13건이 LLM 요약, 4건이 규칙 기반 요약이었다. 응답에 `model_used`가 없어 요약 형식으로 구분한 수치이며, 이 저장소보다 뒤에 수정한 로컬 버전의 결과다.
+> - 확인된 한계: 17건 모두 단일 기사 요약이었고, 규칙 기반 요약 4건은 기사 내용과 맞지 않았다. 지속 운영한 기록은 없다.
+
 ---
 
 ## 프로젝트 개요
@@ -66,7 +71,7 @@
 ### .env
 ```
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/postgres
-OPENCLAW_GATEWAY_URL=http://192.168.0.16:18790
+OPENCLAW_GATEWAY_URL=http://localhost:18790
 OPENCLAW_GATEWAY_TOKEN=<your-gateway-token>
 OPENCLAW_SESSION_KEY=newsdesk-summarizer
 NODE_ENV=development

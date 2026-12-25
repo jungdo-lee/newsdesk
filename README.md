@@ -1,5 +1,23 @@
 # Newsdesk — OpenClaw + ACP 경제 뉴스 요약 서비스
 
+## English Summary
+
+Newsdesk is a local-first MVP that collects economic news, groups articles into events, summarizes them, and serves only the summaries that pass quality checks.
+
+- **Pipeline:** collect (RSS/API) -> normalize -> deduplicate -> cluster -> summarize -> validate -> PostgreSQL -> Fastify API
+- **Summarization:** an LLM behind an OpenAI-compatible gateway, with a rule-based fallback when the call fails
+- **Quality gate:** citation coverage, number and date checks against the source articles, and a confidence score. Only `confirmed` summaries are served.
+- **Stack:** TypeScript, Fastify, PostgreSQL, Zod, Vitest (45 tests)
+
+**Known limitations**
+
+- The citation check verifies that each sentence has a marker, not that the cited article supports the claim.
+- If the LLM returns no citations, they are added by word overlap, so a wrong claim can still receive a citation.
+- The rule-based fallback can produce summaries that do not match the article.
+- This is an MVP that was run locally. It has not been operated as a production service.
+
+---
+
 경제/주요 뉴스를 자동으로 수집, 요약, 검증, 서빙하는 파이프라인 MVP.
 PostgreSQL + Fastify 기반 로컬 퍼스트 아키텍처로 구축되었습니다.
 
