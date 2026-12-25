@@ -2,7 +2,7 @@
   {
     "id": "fred_api",
     "type": "rest_api",
-    "url": "https://api.stlouisfed.org/fred/series/observations",
+    "url": "https://api.stlouisfed.org/fred/series/observations?series_id=GDP&file_type=json&sort_order=desc&limit=10",
     "schedule": "normal",
     "priority": 1,
     "auth": "api_key",
@@ -20,7 +20,9 @@
     "topics": ["labor", "cpi"],
     "parser": "bls",
     "rate_limit": { "requests_per_minute": 5 },
-    "enabled": true
+    "enabled": true,
+    "method": "POST",
+    "body": { "seriesid": ["CUUR0000SA0", "LNS14000000"], "startyear": "2025", "endyear": "2026" }
   },
   {
     "id": "fed_rss",
@@ -45,9 +47,9 @@
     "enabled": true
   },
   {
-    "id": "reuters_rss",
+    "id": "cnbc_economy_rss",
     "type": "rss",
-    "url": "https://www.reutersagency.com/feed/?best-topics=business-finance",
+    "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258",
     "schedule": "normal",
     "priority": 1,
     "topics": ["market", "macro"],
@@ -56,9 +58,9 @@
     "enabled": true
   },
   {
-    "id": "ap_rss",
+    "id": "google_news_economy",
     "type": "rss",
-    "url": "https://rsshub.app/apnews/topics/business",
+    "url": "https://news.google.com/rss/topics/CAAqJggKIiBDQkFTRWdvSUwyMHZNRGx6TVdZU0FtVnVHZ0pWVXlnQVAB",
     "schedule": "normal",
     "priority": 2,
     "topics": ["general", "macro"],
@@ -78,12 +80,12 @@
     "enabled": true
   },
   {
-    "id": "treasury_rss",
+    "id": "npr_economy_rss",
     "type": "rss",
-    "url": "https://home.treasury.gov/system/files/136/press-rss.xml",
+    "url": "https://feeds.npr.org/1006/rss.xml",
     "schedule": "normal",
     "priority": 2,
-    "topics": ["us_fiscal"],
+    "topics": ["us_macro", "policy"],
     "parser": "rss",
     "rate_limit": { "requests_per_minute": 10 },
     "enabled": true
@@ -96,18 +98,7 @@
     "priority": 2,
     "topics": ["market", "earnings"],
     "parser": "rss",
-    "rate_limit": { "requests_per_minute": 10 },
-    "enabled": true
-  },
-  {
-    "id": "imf_rss",
-    "type": "rss",
-    "url": "https://www.imf.org/en/News/Rss?Language=ENG",
-    "schedule": "normal",
-    "priority": 3,
-    "topics": ["global_macro"],
-    "parser": "rss",
-    "rate_limit": { "requests_per_minute": 10 },
+    "rate_limit": { "requests_per_minute": 5 },
     "enabled": true
   }
 ]

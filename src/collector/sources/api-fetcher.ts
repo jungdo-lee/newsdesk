@@ -1,4 +1,5 @@
 import type { RawArticle, SourceConfig } from "../../shared/types.js";
+import { FRED_API_KEY } from "../../shared/config.js";
 import { createLogger } from "../../shared/logger.js";
 
 const log = createLogger("api-fetcher");
@@ -12,7 +13,27 @@ const parsers: Record<string, Parser> = {
 };
 
 export async function fetchApi(source: SourceConfig): Promise<RawArticle[]> {
-  const response = await fetch(source.url);
+  let url = source.url;
+
+  // FRED requires API key as query param
+  if (source.parser === "fred") {
+    if (!FRED_API_KEY) {
+      log.warn("FRED_API_KEY not set, skipping FRED source", { sourceId: source.id });
+      return [];
+    }
+    const sep = url.includes("?") ? "&" : "?";
+    url = `${url}${sep}api_key=${FRED_API_KEY}`;
+  }
+
+  // BLS v2 API requires POST with JSON body
+  const fetchOptions: RequestInit = {};
+  if (source.method === "POST" && source.body) {
+    fetchOptions.method = "POST";
+    fetchOptions.headers = { "Content-Type": "application/json" };
+    fetchOptions.body = JSON.stringify(source.body);
+  }
+
+  const response = await fetch(url, fetchOptions);
 
   if (!response.ok) {
     throw new Error(`API fetch failed: ${response.status} ${response.statusText}`);

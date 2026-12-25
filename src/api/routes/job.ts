@@ -58,83 +58,101 @@ async function generateMacroBrief(apiKey: string): Promise<MacroBriefResult> {
   let newSummariesGenerated = 0;
   let skipped = 0;
 
-  for (const event of events) {
-    // Check for existing confirmed summary first
-    const existing = await summaryQueries.findConfirmedByEventId(event.id);
-    if (existing) {
-      results.push({
+  const eventResults = await Promise.all(
+    events.map(async (event) => {
+      // Check for existing confirmed summary first
+      const existing = await summaryQueries.findConfirmedByEventId(event.id);
+      if (existing) {
+        return {
+          type: "existing",
+          data: {
+            event_id: event.id,
+            title: event.title,
+            topic: event.topic,
+            summary: existing.content,
+            citations: jsonbValue<Citation[]>(existing.citations),
+            key_figures: jsonbValue<KeyFigure[]>(existing.key_figures),
+            confidence: existing.confidence,
+            status: existing.status,
+            model_used: existing.model_used,
+          },
+        };
+      }
+
+      // Need to generate a new summary
+      const articleIds = await eventQueries.getArticleIdsForEvent(event.id);
+      if (articleIds.length === 0) {
+        log.warn("Event has no articles, skipping", { eventId: event.id });
+        return { type: "skipped" };
+      }
+
+      const articles = await articleQueries.findByIds(articleIds);
+      if (articles.length === 0) {
+        log.warn("Articles not found for event, skipping", { eventId: event.id });
+        return { type: "skipped" };
+      }
+
+      const llmResult = await summarizeWithLLM(event, articles, apiKey);
+      const quality = assessQuality(
+        llmResult.content,
+        llmResult.citations,
+        articles,
+        llmResult.key_figures,
+        llmResult.model_used
+      );
+
+      const version = await summaryQueries.getNextVersion(event.id);
+      const now = new Date().toISOString();
+      const summary: Summary = {
+        id: randomUUID(),
         event_id: event.id,
-        title: event.title,
-        topic: event.topic,
-        summary: existing.content,
-        citations: jsonbValue<Citation[]>(existing.citations),
-        key_figures: jsonbValue<KeyFigure[]>(existing.key_figures),
-        confidence: existing.confidence,
-        status: existing.status,
-        model_used: existing.model_used,
-      });
-      continue;
-    }
-
-    // Need to generate a new summary
-    const articleIds = await eventQueries.getArticleIdsForEvent(event.id);
-    if (articleIds.length === 0) {
-      log.warn("Event has no articles, skipping", { eventId: event.id });
-      skipped++;
-      continue;
-    }
-
-    const articles = await articleQueries.findByIds(articleIds);
-    if (articles.length === 0) {
-      log.warn("Articles not found for event, skipping", { eventId: event.id });
-      skipped++;
-      continue;
-    }
-
-    const llmResult = await summarizeWithLLM(event, articles, apiKey);
-    const quality = assessQuality(
-      llmResult.content,
-      llmResult.citations,
-      articles,
-      llmResult.key_figures
-    );
-
-    const version = await summaryQueries.getNextVersion(event.id);
-    const now = new Date().toISOString();
-    const summary: Summary = {
-      id: randomUUID(),
-      event_id: event.id,
-      version,
-      content: llmResult.content,
-      citations: JSON.stringify(llmResult.citations),
-      key_figures: JSON.stringify(llmResult.key_figures),
-      confidence: quality.confidence,
-      status: quality.status,
-      model_used: llmResult.model_used,
-      created_at: now,
-    };
-
-    await summaryQueries.upsert(summary);
-    newSummariesGenerated++;
-
-    log.info("Summary generated", {
-      eventId: event.id,
-      status: quality.status,
-      confidence: quality.confidence,
-    });
-
-    if (quality.status === "confirmed") {
-      results.push({
-        event_id: event.id,
-        title: event.title,
-        topic: event.topic,
-        summary: llmResult.content,
-        citations: llmResult.citations,
-        key_figures: llmResult.key_figures,
+        version,
+        content: llmResult.content,
+        citations: JSON.stringify(llmResult.citations),
+        key_figures: JSON.stringify(llmResult.key_figures),
         confidence: quality.confidence,
         status: quality.status,
         model_used: llmResult.model_used,
+        created_at: now,
+      };
+
+      await summaryQueries.upsert(summary);
+
+      log.info("Summary generated", {
+        eventId: event.id,
+        status: quality.status,
+        confidence: quality.confidence,
       });
+
+      if (quality.status === "confirmed") {
+        return {
+          type: "generated",
+          data: {
+            event_id: event.id,
+            title: event.title,
+            topic: event.topic,
+            summary: llmResult.content,
+            citations: llmResult.citations,
+            key_figures: llmResult.key_figures,
+            confidence: quality.confidence,
+            status: quality.status,
+            model_used: llmResult.model_used,
+          },
+        };
+      }
+      return { type: "generated_unconfirmed" };
+    })
+  );
+
+  for (const res of eventResults) {
+    if (res.type === "existing" || res.type === "generated") {
+      results.push(res.data!);
+    }
+    if (res.type === "generated" || res.type === "generated_unconfirmed") {
+      newSummariesGenerated++;
+    }
+    if (res.type === "skipped") {
+      skipped++;
     }
   }
 

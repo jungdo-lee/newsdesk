@@ -1,10 +1,12 @@
-import type { NormalizedArticle, SummaryStatus, KeyFigure } from "../shared/types.js";
+import type { NormalizedArticle, SummaryStatus, KeyFigure, ModelUsed } from "../shared/types.js";
 import {
   CONFIDENCE_BASE,
   CONFIDENCE_MULTI_SOURCE_BONUS,
   CONFIDENCE_CITATION_COMPLETE_BONUS,
   CONFIDENCE_KEY_FIGURES_BONUS,
   CONFIDENCE_OFFICIAL_SOURCE_BONUS,
+  CONFIDENCE_RULE_BASED_PENALTY,
+  CONFIDENCE_SINGLE_SOURCE_PENALTY,
   MIN_CONFIDENCE_CONFIRMED,
   OFFICIAL_SOURCE_IDS,
 } from "../shared/config.js";
@@ -23,6 +25,8 @@ export interface QualityAssessment {
     citationCompleteBonus: number;
     keyFiguresBonus: number;
     officialSourceBonus: number;
+    ruleBasedPenalty: number;
+    singleSourcePenalty: number;
   };
 }
 
@@ -39,7 +43,8 @@ export function assessQuality(
   content: string,
   citations: Citation[],
   articles: NormalizedArticle[],
-  keyFigures: KeyFigure[]
+  keyFigures: KeyFigure[],
+  modelUsed: ModelUsed = "openclaw_gpt4o"
 ): QualityAssessment {
   const citationCheck = checkCitations(content, citations);
   const factValidation = validateFacts(content, articles);
@@ -49,15 +54,22 @@ export function assessQuality(
   const keyFiguresBonus = keyFigures.length > 0 ? CONFIDENCE_KEY_FIGURES_BONUS : 0;
   const officialSourceBonus = hasOfficialSource(articles) ? CONFIDENCE_OFFICIAL_SOURCE_BONUS : 0;
 
+  // Penalties
+  const ruleBasedPenalty = modelUsed === "rule_based" ? CONFIDENCE_RULE_BASED_PENALTY : 0;
+  const singleSourcePenalty = !hasMultipleSources(articles) ? CONFIDENCE_SINGLE_SOURCE_PENALTY : 0;
+
   const breakdown = {
     base: CONFIDENCE_BASE,
     multiSourceBonus,
     citationCompleteBonus,
     keyFiguresBonus,
     officialSourceBonus,
+    ruleBasedPenalty,
+    singleSourcePenalty,
   };
 
-  let confidence = CONFIDENCE_BASE + multiSourceBonus + citationCompleteBonus + keyFiguresBonus + officialSourceBonus;
+  let confidence = CONFIDENCE_BASE + multiSourceBonus + citationCompleteBonus + keyFiguresBonus + officialSourceBonus
+    - ruleBasedPenalty - singleSourcePenalty;
 
   // Penalize for fact validation issues
   const highIssues = factValidation.issues.filter((i) => i.severity === "high").length;
@@ -68,11 +80,13 @@ export function assessQuality(
   confidence = Math.max(0, Math.min(1, confidence));
 
   // Status determination
+  // "hybrid" citations are injected by word overlap, so they do not prove the claim
   let status: SummaryStatus = "draft";
   if (
     confidence >= MIN_CONFIDENCE_CONFIRMED &&
     citationCheck.isComplete &&
-    highIssues === 0
+    highIssues === 0 &&
+    modelUsed !== "hybrid"
   ) {
     status = "confirmed";
   }

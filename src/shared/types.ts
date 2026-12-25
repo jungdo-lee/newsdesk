@@ -137,6 +137,8 @@ export interface SourceConfig {
   parser?: string;
   rate_limit?: { requests_per_minute: number };
   enabled?: boolean;
+  method?: "GET" | "POST";
+  body?: Record<string, unknown>;
 }
 
 // ── API ──
