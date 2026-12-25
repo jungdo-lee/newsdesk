@@ -5,6 +5,9 @@ export const DATABASE_URL = process.env.DATABASE_URL ?? 'postgresql://postgres:p
 export const NODE_ENV = process.env.NODE_ENV ?? 'development';
 export const PORT = parseInt(process.env.PORT ?? '3000', 10);
 
+// ── API Keys ──
+export const FRED_API_KEY = process.env.FRED_API_KEY ?? '';
+
 // ── Data lifecycle ──
 export const MAX_ARTICLE_AGE_DAYS = 30;
 
@@ -23,6 +26,10 @@ export const CONFIDENCE_CITATION_COMPLETE_BONUS = 0.15;
 export const CONFIDENCE_KEY_FIGURES_BONUS = 0.10;
 export const CONFIDENCE_OFFICIAL_SOURCE_BONUS = 0.10;
 export const MIN_CONFIDENCE_CONFIRMED = 0.7;
+
+// ── Confidence penalties ──
+export const CONFIDENCE_RULE_BASED_PENALTY = 0.15;
+export const CONFIDENCE_SINGLE_SOURCE_PENALTY = 0.05;
 
 // ── Batch sizes ──
 export const BATCH_INSERT_SIZE = 25;
@@ -45,5 +52,4 @@ export const OFFICIAL_SOURCE_IDS = [
   "bls_api",
   "fed_rss",
   "ecb_rss",
-  "treasury_rss",
 ];

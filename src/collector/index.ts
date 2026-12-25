@@ -25,6 +25,7 @@ export async function collectAll(schedule?: "normal" | "urgent"): Promise<RawArt
 
   const allArticles: RawArticle[] = [];
   const batches = chunk(sources, FETCH_BATCH_SIZE);
+  const sourceStats: Record<string, { ok: boolean; count: number; error?: string }> = {};
 
   for (const batch of batches) {
     const results = await Promise.allSettled(batch.map((source) => fetchSource(source)));
@@ -34,20 +35,36 @@ export async function collectAll(schedule?: "normal" | "urgent"): Promise<RawArt
       const source = batch[i];
       if (result.status === "fulfilled") {
         allArticles.push(...result.value);
+        sourceStats[source.id] = { ok: true, count: result.value.length };
         log.info("Source fetched", {
           sourceId: source.id,
           articleCount: result.value.length,
         });
       } else {
+        const errMsg = result.reason?.message ?? String(result.reason);
+        sourceStats[source.id] = { ok: false, count: 0, error: errMsg };
         log.error("Source fetch failed", {
           sourceId: source.id,
-          error: result.reason?.message ?? String(result.reason),
+          error: errMsg,
         });
       }
     }
   }
 
-  log.info("Collection complete", { totalArticles: allArticles.length });
+  const successCount = Object.values(sourceStats).filter((s) => s.ok).length;
+  const failCount = Object.values(sourceStats).filter((s) => !s.ok).length;
+  const zeroArticleSources = Object.entries(sourceStats)
+    .filter(([, s]) => s.ok && s.count === 0)
+    .map(([id]) => id);
+
+  log.info("Collection complete", {
+    totalArticles: allArticles.length,
+    sourcesSuccess: successCount,
+    sourcesFailed: failCount,
+    zeroArticleSources: zeroArticleSources.length > 0 ? zeroArticleSources : undefined,
+    perSource: sourceStats,
+  });
+
   return allArticles;
 }
 

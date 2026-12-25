@@ -7,13 +7,13 @@ Newsdesk is a local-first MVP that collects economic news, groups articles into 
 - **Pipeline:** collect (RSS/API) -> normalize -> deduplicate -> cluster -> summarize -> validate -> PostgreSQL -> Fastify API
 - **Summarization:** an LLM behind an OpenAI-compatible gateway, with a rule-based fallback when the call fails
 - **Quality gate:** citation coverage, number and date checks against the source articles, and a confidence score. Only `confirmed` summaries are served.
-- **Stack:** TypeScript, Fastify, PostgreSQL, Zod, Vitest (45 tests)
+- **Stack:** TypeScript, Fastify, PostgreSQL, Zod, Vitest (56 tests)
 
 **Known limitations**
 
 - The citation check verifies that each sentence has a marker, not that the cited article supports the claim.
-- If the LLM returns no citations, they are added by word overlap, so a wrong claim can still receive a citation.
-- The rule-based fallback can produce summaries that do not match the article.
+- If the LLM returns no citations, they are added by word overlap. Those summaries stay in `draft` and are not served.
+- The rule-based fallback only returns article titles or lead sentences.
 - This is an MVP that was run locally. It has not been operated as a production service.
 
 ---
@@ -59,7 +59,7 @@ Newsdesk는 경제 및 주요 뉴스를 자동으로 처리하는 로컬 퍼스�
 | Runtime | Fastify (localhost:3000) | 로컬 API 서버 |
 | Database | PostgreSQL 16 | 뉴스/요약 영구 저장 |
 | LLM | OpenClaw API (GPT-4o) | 뉴스 요약 생성 |
-| Scheduling | 로컬 cron | 수집 주기 관리 (일반 30분 / 긴급 10분) |
+| Scheduling | 로컬 cron | 수집 주기 관리 (일반 60분 / 긴급 30분) |
 | Logging | pino | 구조화 JSON 로깅 |
 | Testing | Vitest | 단위/통합 테스트 |
 
@@ -117,7 +117,11 @@ confidence = 0.50 (base)
            + 0.15 (citation: 문장별 출처 연결 시)
            + 0.10 (key_figures: 주요 수치 포함 시)
            + 0.10 (official_source: 공식 기관 출처 시)
+           - 0.15 (rule_based: 규칙 기반 요약 시)
+           - 0.05 (single_source: 단일 출처 시)
 ```
+
+LLM이 출처를 달지 않아 자동으로 삽입한 요약(`hybrid`)은 점수와 관계없이 `draft`로 남습니다.
 
 최대값: **1.00** — `confirmed` 공개 임계값은 별도 설정 가능.
 
@@ -241,6 +245,7 @@ docker compose down
 |--------|------|--------|
 | `DATABASE_URL` | PostgreSQL 연결 문자열 | `postgresql://openclaw:password@localhost:5432/openclaw_news` |
 | `OPENCLAW_API_KEY` | OpenClaw API 키 (LLM 요약용, 없으면 규칙 기반 fallback) | _(선택)_ |
+| `FRED_API_KEY` | FRED API 키 (없으면 FRED 수집을 건너뜀) | _(선택)_ |
 | `NODE_ENV` | 실행 환경 (`development` / `production`) | `development` |
 | `PORT` | 서버 포트 | `3000` |
 | `LOG_LEVEL` | 로그 레벨 (`trace` / `debug` / `info` / `warn` / `error`) | `info` |
