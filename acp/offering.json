@@ -1,0 +1,56 @@
+{
+  "offerings": [
+    {
+      "id": "macro-brief",
+      "name": "MacroBrief",
+      "description": "Generate a comprehensive macroeconomic briefing summarizing recent economic events. Collects latest events, generates LLM-powered summaries with mandatory citations, validates factual accuracy, and returns only confirmed summaries.",
+      "type": "job",
+      "endpoint": {
+        "method": "POST",
+        "path": "/job/run"
+      },
+      "input": {},
+      "output": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean" },
+          "data": {
+            "type": "object",
+            "properties": {
+              "job_id": { "type": "string" },
+              "generated_at": { "type": "string" },
+              "summaries": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "event_id": { "type": "string" },
+                    "event_title": { "type": "string" },
+                    "content": { "type": "string" },
+                    "citations": { "type": "array" },
+                    "key_figures": { "type": "array" },
+                    "confidence": { "type": "number" },
+                    "model_used": { "type": "string" }
+                  }
+                }
+              },
+              "stats": {
+                "type": "object",
+                "properties": {
+                  "events_processed": { "type": "integer" },
+                  "summaries_generated": { "type": "integer" },
+                  "summaries_confirmed": { "type": "integer" }
+                }
+              }
+            }
+          }
+        }
+      },
+      "pricing": {
+        "model": "free",
+        "unit": "per_request"
+      },
+      "tags": ["economics", "summarization", "briefing", "macro"]
+    }
+  ]
+}

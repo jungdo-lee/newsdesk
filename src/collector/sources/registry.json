@@ -1,0 +1,113 @@
+[
+  {
+    "id": "fred_api",
+    "type": "rest_api",
+    "url": "https://api.stlouisfed.org/fred/series/observations",
+    "schedule": "normal",
+    "priority": 1,
+    "auth": "api_key",
+    "topics": ["macro", "rates"],
+    "parser": "fred",
+    "rate_limit": { "requests_per_minute": 10 },
+    "enabled": true
+  },
+  {
+    "id": "bls_api",
+    "type": "rest_api",
+    "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/",
+    "schedule": "normal",
+    "priority": 1,
+    "topics": ["labor", "cpi"],
+    "parser": "bls",
+    "rate_limit": { "requests_per_minute": 5 },
+    "enabled": true
+  },
+  {
+    "id": "fed_rss",
+    "type": "rss",
+    "url": "https://www.federalreserve.gov/feeds/press_all.xml",
+    "schedule": "urgent",
+    "priority": 1,
+    "topics": ["policy", "rates"],
+    "parser": "rss",
+    "rate_limit": { "requests_per_minute": 10 },
+    "enabled": true
+  },
+  {
+    "id": "ecb_rss",
+    "type": "rss",
+    "url": "https://www.ecb.europa.eu/rss/press.html",
+    "schedule": "urgent",
+    "priority": 1,
+    "topics": ["policy", "eu_macro"],
+    "parser": "rss",
+    "rate_limit": { "requests_per_minute": 10 },
+    "enabled": true
+  },
+  {
+    "id": "reuters_rss",
+    "type": "rss",
+    "url": "https://www.reutersagency.com/feed/?best-topics=business-finance",
+    "schedule": "normal",
+    "priority": 1,
+    "topics": ["market", "macro"],
+    "parser": "rss",
+    "rate_limit": { "requests_per_minute": 10 },
+    "enabled": true
+  },
+  {
+    "id": "ap_rss",
+    "type": "rss",
+    "url": "https://rsshub.app/apnews/topics/business",
+    "schedule": "normal",
+    "priority": 2,
+    "topics": ["general", "macro"],
+    "parser": "rss",
+    "rate_limit": { "requests_per_minute": 10 },
+    "enabled": true
+  },
+  {
+    "id": "worldbank_api",
+    "type": "rest_api",
+    "url": "https://api.worldbank.org/v2/country/US/indicator/NY.GDP.MKTP.KD.ZG?format=json&per_page=5",
+    "schedule": "normal",
+    "priority": 2,
+    "topics": ["global_macro"],
+    "parser": "generic_json",
+    "rate_limit": { "requests_per_minute": 5 },
+    "enabled": true
+  },
+  {
+    "id": "treasury_rss",
+    "type": "rss",
+    "url": "https://home.treasury.gov/system/files/136/press-rss.xml",
+    "schedule": "normal",
+    "priority": 2,
+    "topics": ["us_fiscal"],
+    "parser": "rss",
+    "rate_limit": { "requests_per_minute": 10 },
+    "enabled": true
+  },
+  {
+    "id": "yahoo_finance_rss",
+    "type": "rss",
+    "url": "https://finance.yahoo.com/news/rssindex",
+    "schedule": "normal",
+    "priority": 2,
+    "topics": ["market", "earnings"],
+    "parser": "rss",
+    "rate_limit": { "requests_per_minute": 10 },
+    "enabled": true
+  },
+  {
+    "id": "imf_rss",
+    "type": "rss",
+    "url": "https://www.imf.org/en/News/Rss?Language=ENG",
+    "schedule": "normal",
+    "priority": 3,
+    "topics": ["global_macro"],
+    "parser": "rss",
+    "rate_limit": { "requests_per_minute": 10 },
+    "enabled": true
+  }
+]

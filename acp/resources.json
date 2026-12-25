@@ -1,0 +1,65 @@
+{
+  "resources": [
+    {
+      "id": "economic-news-summary",
+      "name": "Economic News Summary",
+      "description": "Real-time economic news summaries with verified citations from authoritative sources including Federal Reserve, ECB, BLS, and major financial news outlets.",
+      "type": "data",
+      "endpoints": {
+        "latest": {
+          "method": "GET",
+          "path": "/resource/latest",
+          "parameters": {
+            "topic": {
+              "type": "string",
+              "description": "Filter by topic: macro, policy, markets, labor, fiscal",
+              "required": false
+            },
+            "limit": {
+              "type": "integer",
+              "description": "Number of results (max 50)",
+              "required": false,
+              "default": 10
+            }
+          },
+          "response": {
+            "type": "object",
+            "properties": {
+              "success": { "type": "boolean" },
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string" },
+                    "event_id": { "type": "string" },
+                    "event_title": { "type": "string" },
+                    "event_topic": { "type": "string" },
+                    "content": { "type": "string" },
+                    "citations": { "type": "array" },
+                    "key_figures": { "type": "array" },
+                    "confidence": { "type": "number" },
+                    "model_used": { "type": "string" },
+                    "created_at": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "event": {
+          "method": "GET",
+          "path": "/resource/event/{eventId}",
+          "parameters": {
+            "eventId": {
+              "type": "string",
+              "description": "Event UUID",
+              "required": true
+            }
+          }
+        }
+      },
+      "tags": ["economics", "news", "finance", "macro", "policy"]
+    }
+  ]
+}
